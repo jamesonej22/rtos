@@ -42,166 +42,170 @@
             </header>
 
             <main class="dashboard">
-                <section class="panel imu-panel">
-                    <div class="panel-header">
-                        <div>
-                            <h2>IMU Orientation</h2>
-                            <p>Roll, pitch, and yaw from the BNO055 quaternion</p>
-                        </div>
-                        <span class="panel-tag" id="imu-status">WAITING FOR IMU</span>
-                    </div>
-
-                    <div class="imu-layout">
-                        <div class="imu-angle-list">
-                            <div class="imu-angle-row">
-                                <span>Roll</span>
-                                <strong><span id="roll">--</span> <small>°</small></strong>
+                <div class="dashboard-column">
+                    <section class="panel imu-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>IMU Orientation</h2>
+                                <p>Roll, pitch, and yaw from the BNO055 quaternion</p>
                             </div>
-                            <div class="imu-angle-row">
-                                <span>Pitch</span>
-                                <strong><span id="pitch">--</span> <small>°</small></strong>
-                            </div>
-                            <div class="imu-angle-row">
-                                <span>Yaw</span>
-                                <strong><span id="yaw">--</span> <small>°</small></strong>
-                            </div>
+                            <span class="panel-tag" id="imu-status">WAITING FOR IMU</span>
                         </div>
 
-                        <div class="imu-details">
-                            <div class="data-row">
-                                <span>Last update</span>
-                                <strong id="imu-last-update">--</strong>
-                            </div>
-                            <h3 class="subsection-title">Calibration</h3>
-                            <div class="imu-calibration-grid">
-                                <div class="calibration-card">
-                                    <span>System</span>
-                                    <strong><span id="imu-sys-cal">--</span> / 3</strong>
+                        <div class="imu-layout">
+                            <div class="imu-angle-list">
+                                <div class="imu-angle-row">
+                                    <span>Roll</span>
+                                    <strong><span id="roll">--</span> <small>°</small></strong>
                                 </div>
-                                <div class="calibration-card">
-                                    <span>Gyroscope</span>
-                                    <strong><span id="imu-gyr-cal">--</span> / 3</strong>
+                                <div class="imu-angle-row">
+                                    <span>Pitch</span>
+                                    <strong><span id="pitch">--</span> <small>°</small></strong>
                                 </div>
-                                <div class="calibration-card">
-                                    <span>Accelerometer</span>
-                                    <strong><span id="imu-acc-cal">--</span> / 3</strong>
-                                </div>
-                                <div class="calibration-card">
-                                    <span>Magnetometer</span>
-                                    <strong><span id="imu-mag-cal">--</span> / 3</strong>
+                                <div class="imu-angle-row">
+                                    <span>Yaw</span>
+                                    <strong><span id="yaw">--</span> <small>°</small></strong>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                </section>
 
-                <section class="panel map-panel">
-                    <div class="panel-header">
-                        <div>
-                            <h2>GPS Position</h2>
-                            <p>Live aircraft location and flight path</p>
-                            <p id="map-position-notice" class="map-notice">
-                                Showing the assumed default location until a GPS fix is received.
-                            </p>
+                            <div class="imu-details">
+                                <div class="data-row">
+                                    <span>Last update</span>
+                                    <strong id="imu-last-update">--</strong>
+                                </div>
+                                <h3 class="subsection-title">Calibration</h3>
+                                <div class="imu-calibration-grid">
+                                    <div class="calibration-card">
+                                        <span>System</span>
+                                        <strong><span id="imu-sys-cal">--</span> / 3</strong>
+                                    </div>
+                                    <div class="calibration-card">
+                                        <span>Gyroscope</span>
+                                        <strong><span id="imu-gyr-cal">--</span> / 3</strong>
+                                    </div>
+                                    <div class="calibration-card">
+                                        <span>Accelerometer</span>
+                                        <strong><span id="imu-acc-cal">--</span> / 3</strong>
+                                    </div>
+                                    <div class="calibration-card">
+                                        <span>Magnetometer</span>
+                                        <strong><span id="imu-mag-cal">--</span> / 3</strong>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <span class="panel-tag">LIVE MAP</span>
-                    </div>
+                    </section>
 
-                    <div id="map">
-                    </div>
+                    <section class="panel map-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>GPS Position</h2>
+                                <p>Live aircraft location and flight path</p>
+                                <p id="map-position-notice" class="map-notice">
+                                    Showing the assumed default location until a GPS fix is received.
+                                </p>
+                            </div>
+                            <span class="panel-tag">LIVE MAP</span>
+                        </div>
 
-                    <div class="map-footer">
-                        <span><span class="legend-dot position-dot"></span> Current position</span>
-                        <span><span class="legend-line"></span> Flight path</span>
-                        <span id="map-coordinates">Assumed default location</span>
-                    </div>
-                </section>
+                        <div id="map">
+                        </div>
 
-                <section class="panel telemetry-panel">
-                    <div class="panel-header">
-                        <div>
-                            <h2>Flight Telemetry</h2>
-                            <p>Current navigation solution</p>
+                        <div class="map-footer">
+                            <span><span class="legend-dot position-dot"></span> Current position</span>
+                            <span><span class="legend-line"></span> Flight path</span>
+                            <span id="map-coordinates">Assumed default location</span>
                         </div>
-                        <span class="panel-tag">GPS DATA</span>
-                    </div>
+                    </section>
+                </div>
 
-                    <div class="telemetry-grid">
-                        <div class="metric-card">
-                            <span class="metric-label">ALTITUDE</span>
-                            <div class="metric-value"><span id="altitude">--</span> <small>m</small></div>
+                <div class="dashboard-column">
+                    <section class="panel telemetry-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Flight Telemetry</h2>
+                                <p>Current navigation solution</p>
+                            </div>
+                            <span class="panel-tag">GPS DATA</span>
                         </div>
-                        <div class="metric-card">
-                            <span class="metric-label">GROUND SPEED</span>
-                            <div class="metric-value"><span id="speed">--</span> <small>km/h</small></div>
-                        </div>
-                        <div class="metric-card">
-                            <span class="metric-label">HEADING</span>
-                            <div class="metric-value"><span id="heading">--</span> <small>°</small></div>
-                        </div>
-                        <div class="metric-card">
-                            <span class="metric-label">VERTICAL SPEED</span>
-                            <div class="metric-value"><span id="climb">--</span> <small>m/s</small></div>
-                        </div>
-                    </div>
 
-                    <div class="section-divider"></div>
-                    <h3 class="subsection-title">Position</h3>
-                    <div class="data-row">
-                        <span>Latitude</span>
-                        <strong id="latitude">--</strong>
-                    </div>
-                    <div class="data-row">
-                        <span>Longitude</span>
-                        <strong id="longitude">--</strong>
-                    </div>
-
-                    <div class="section-divider"></div>
-                    <h3 class="subsection-title">Satellite Information</h3>
-                    <div class="satellite-summary">
-                        <div>
-                            <strong id="satellites-used">--</strong>
-                            <span>Used</span>
+                        <div class="telemetry-grid">
+                            <div class="metric-card">
+                                <span class="metric-label">ALTITUDE</span>
+                                <div class="metric-value"><span id="altitude">--</span> <small>m</small></div>
+                            </div>
+                            <div class="metric-card">
+                                <span class="metric-label">GROUND SPEED</span>
+                                <div class="metric-value"><span id="speed">--</span> <small>km/h</small></div>
+                            </div>
+                            <div class="metric-card">
+                                <span class="metric-label">HEADING</span>
+                                <div class="metric-value"><span id="heading">--</span> <small>°</small></div>
+                            </div>
+                            <div class="metric-card">
+                                <span class="metric-label">VERTICAL SPEED</span>
+                                <div class="metric-value"><span id="climb">--</span> <small>m/s</small></div>
+                            </div>
                         </div>
-                        <div>
-                            <strong id="satellites-visible">--</strong>
-                            <span>Visible</span>
-                        </div>
-                    </div>
-                    <div class="satellite-bar">
-                        <div id="satellite-bar-fill"></div>
-                    </div>
-                    <p class="satellite-caption" id="satellite-caption">
-                        Waiting for satellite information
-                    </p>
 
-                    <div class="section-divider"></div>
-                    <h3 class="subsection-title">Receiver</h3>
-                    <div class="data-row">
-                        <span>GPS device</span>
-                        <strong id="gps-device">--</strong>
-                    </div>
-                    <div class="data-row">
-                        <span>GPS time (UTC)</span>
-                        <strong id="gps-time">--</strong>
-                    </div>
-                </section>
-
-                <section class="panel video-panel">
-                    <div class="panel-header">
-                        <div>
-                            <h2>Aircraft Video</h2>
-                            <p>Reserved for future RTSP integration</p>
+                        <div class="section-divider"></div>
+                        <h3 class="subsection-title">Position</h3>
+                        <div class="data-row">
+                            <span>Latitude</span>
+                            <strong id="latitude">--</strong>
                         </div>
-                        <span class="panel-tag">VIDEO</span>
-                    </div>
-                    <div class="video-placeholder">
-                        <div class="video-icon">▶</div>
-                        <strong>Video feed unavailable</strong>
-                        <span>This area is reserved for the aircraft camera stream.</span>
-                        <span class="video-protocol">RTSP INTEGRATION PLANNED</span>
-                    </div>
-                </section>
+                        <div class="data-row">
+                            <span>Longitude</span>
+                            <strong id="longitude">--</strong>
+                        </div>
+
+                        <div class="section-divider"></div>
+                        <h3 class="subsection-title">Satellite Information</h3>
+                        <div class="satellite-summary">
+                            <div>
+                                <strong id="satellites-used">--</strong>
+                                <span>Used</span>
+                            </div>
+                            <div>
+                                <strong id="satellites-visible">--</strong>
+                                <span>Visible</span>
+                            </div>
+                        </div>
+                        <div class="satellite-bar">
+                            <div id="satellite-bar-fill"></div>
+                        </div>
+                        <p class="satellite-caption" id="satellite-caption">
+                            Waiting for satellite information
+                        </p>
+
+                        <div class="section-divider"></div>
+                        <h3 class="subsection-title">Receiver</h3>
+                        <div class="data-row">
+                            <span>GPS device</span>
+                            <strong id="gps-device">--</strong>
+                        </div>
+                        <div class="data-row">
+                            <span>GPS time (UTC)</span>
+                            <strong id="gps-time">--</strong>
+                        </div>
+                    </section>
+
+                    <section class="panel video-panel">
+                        <div class="panel-header">
+                            <div>
+                                <h2>Aircraft Video</h2>
+                                <p>Reserved for future RTSP integration</p>
+                            </div>
+                            <span class="panel-tag">VIDEO</span>
+                        </div>
+                        <div class="video-placeholder">
+                            <div class="video-icon">▶</div>
+                            <strong>Video feed unavailable</strong>
+                            <span>This area is reserved for the aircraft camera stream.</span>
+                            <span class="video-protocol">RTSP INTEGRATION PLANNED</span>
+                        </div>
+                    </section>
+                </div>
             </main>
 
             <footer>
