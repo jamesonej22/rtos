@@ -17,9 +17,9 @@ uv run ruff format --check .
 echo "Linting Python..."
 uv run ruff check .
 
-echo "Checking GPS dashboard..."
+echo "Checking telemetry dashboard..."
 (
-    cd "$ROOT/gps-dashboard"
+    cd "$ROOT/telemetry-dashboard"
     cargo clippy --all-targets --locked -- -D warnings
     cargo test --locked
 )

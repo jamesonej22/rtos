@@ -138,6 +138,7 @@ body {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.9fr);
     grid-template-areas:
+        "imu imu"
         "map telemetry"
         "video system";
     gap: 20px;
@@ -154,6 +155,23 @@ body {
 
 .map-panel {
     grid-area: map;
+}
+
+.imu-panel {
+    grid-area: imu;
+}
+
+.imu-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.imu-panel .data-row {
+    border-top: 1px solid var(--border);
+}
+
+.panel-tag.imu-connected {
+    color: var(--green);
+    border-color: #276247;
 }
 
 .telemetry-panel {
@@ -427,6 +445,7 @@ footer {
     .dashboard {
         grid-template-columns: 1fr;
         grid-template-areas:
+            "imu"
             "map"
             "telemetry"
             "video"

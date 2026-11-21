@@ -1,7 +1,8 @@
 [workspace]
 members = [
     "arduino-uno-r4-hal",
-    "gps-dashboard", "imu",
+    "telemetry-dashboard",
+    "imu",
     "morse",
     "morse-r4",
     "propeller",

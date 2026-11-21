@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="theme-color" content="#101722">
-        <title>UAV GPS Telemetry</title>
+        <title>UAV Telemetry Dashboard</title>
         <link
             rel="stylesheet"
             href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -20,12 +20,13 @@
                     <div class="brand-icon">UAV</div>
                     <div>
                         <h1>Flight Telemetry</h1>
-                        <p>GROUND STATION / GPS MONITOR</p>
+                        <p>GROUND STATION / IMU + GPS MONITOR</p>
                     </div>
                 </div>
 
                 <div class="status-group">
                     <div class="status-item">
+                        <span class="status-label">GPSD</span>
                         <span id="connection-dot" class="status-dot offline"></span>
                         <span id="connection-status">Connecting</span>
                     </div>
@@ -34,13 +35,43 @@
                         <span id="fix-status" class="fix-badge no-fix">NO FIX</span>
                     </div>
                     <div class="status-item">
-                        <span class="status-label">LAST UPDATE</span>
+                        <span class="status-label">GPS UPDATE</span>
                         <span id="last-update">--</span>
                     </div>
                 </div>
             </header>
 
             <main class="dashboard">
+                <section class="panel imu-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>IMU Orientation</h2>
+                            <p>Roll, pitch, and yaw from the BNO055 quaternion</p>
+                        </div>
+                        <span class="panel-tag" id="imu-status">WAITING FOR IMU</span>
+                    </div>
+
+                    <div class="telemetry-grid imu-grid">
+                        <div class="metric-card">
+                            <span class="metric-label">ROLL</span>
+                            <div class="metric-value"><span id="roll">--</span> <small>°</small></div>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">PITCH</span>
+                            <div class="metric-value"><span id="pitch">--</span> <small>°</small></div>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">YAW</span>
+                            <div class="metric-value"><span id="yaw">--</span> <small>°</small></div>
+                        </div>
+                    </div>
+
+                    <div class="data-row">
+                        <span>Last IMU update</span>
+                        <strong id="imu-last-update">--</strong>
+                    </div>
+                </section>
+
                 <section class="panel map-panel">
                     <div class="panel-header">
                         <div>
@@ -166,7 +197,7 @@
 
             <footer>
                 <span>UAV GROUND STATION</span>
-                <span>GPS TELEMETRY SYSTEM</span>
+                <span>IMU + GPS TELEMETRY SYSTEM</span>
             </footer>
         </div>
 

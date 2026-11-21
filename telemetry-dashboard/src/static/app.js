@@ -70,6 +70,23 @@ function updateConnectionStatus(connected) {
     setText("gpsd-status", connected ? "Connected" : "Disconnected");
 }
 
+function updateImuTelemetry(data) {
+    const connected = data.connected === true;
+    const status = document.getElementById("imu-status");
+
+    status.textContent = connected ? "RECEIVING" : "WAITING FOR IMU";
+    status.classList.toggle("imu-connected", connected);
+    setText("roll", formatNumber(data.roll_deg));
+    setText("pitch", formatNumber(data.pitch_deg));
+    setText("yaw", formatNumber(data.yaw_deg));
+    setText(
+        "imu-last-update",
+        data.received_at_ms
+            ? new Date(data.received_at_ms).toLocaleTimeString()
+            : "--",
+    );
+}
+
 function updateFixStatus(mode, status) {
     const badge = document.getElementById("fix-status");
 
@@ -209,3 +226,17 @@ fetch("/api/gps")
     .catch((error) => {
         console.error("Unable to retrieve initial GPS state:", error);
     });
+
+const imuEventSource = new EventSource("/api/imu/stream");
+
+imuEventSource.onmessage = (event) => {
+    try {
+        updateImuTelemetry(JSON.parse(event.data));
+    } catch (error) {
+        console.error("Unable to parse IMU telemetry:", error);
+    }
+};
+
+imuEventSource.onerror = () => {
+    console.warn("IMU telemetry stream disconnected; reconnecting...");
+};

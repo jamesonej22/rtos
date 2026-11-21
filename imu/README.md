@@ -30,9 +30,15 @@ cargo build
 cargo run
 ```
 
-`cargo run` uploads the firmware and opens the serial console at 115200 baud.
-The BNO055's default I2C address is `0x29`. After initialization, the firmware
-prints a CSV header and a row every 250 ms:
+`cargo run` uploads the firmware and releases the serial port when flashing is
+complete. To open Ravedude's serial console for manual inspection, use
+`cargo run -- -c`; close that console before starting the telemetry dashboard,
+which reads the same serial port directly.
+
+After flashing, keep the Uno connected and run `cargo run` from
+`../telemetry-dashboard` to stream IMU and GPS telemetry to the dashboard.
+
+The firmware prints a CSV header and a row every 250 ms:
 
 ```text
 w_x1e4,x_x1e4,y_x1e4,z_x1e4,sys_cal,gyr_cal,acc_cal,mag_cal

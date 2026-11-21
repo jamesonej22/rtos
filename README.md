@@ -2,7 +2,7 @@
 
 Rust firmware and tools for the Johns Hopkins University real-time operating
 systems class (EN.605.715). The repository is a Cargo workspace containing
-projects for the Arduino Uno R3, Arduino Uno R4 WiFi, ESP32-S3, and a GPS
+projects for the Arduino Uno R3, Arduino Uno R4 WiFi, ESP32-S3, and an IMU/GPS
 telemetry dashboard.
 
 ## Projects
@@ -10,15 +10,15 @@ telemetry dashboard.
 - [`morse`](morse/): Morse code LED application for the Arduino Uno R3.
 - [`morse-r4`](morse-r4/): Morse code LED application for the Arduino Uno R4 WiFi.
 - [`arduino-uno-r4-hal`](arduino-uno-r4-hal/): Class-modified HAL for the Uno R4 Minima and WiFi boards, used by `morse-r4`.
-- [`gps-dashboard`](gps-dashboard/): Stable-Rust GPS telemetry dashboard that reads from GPSD and serves a local web interface.
+- [`telemetry-dashboard`](telemetry-dashboard/): Stable-Rust IMU and GPS telemetry dashboard with an HTTP ingestion API and local web interface.
 - [`propeller`](propeller/): Uno R3 firmware to measure propeller RPM with an IR beam-break sensor, plus a live data collector and plotter.
 - [`temperature`](temperature/): Uno R3 temperature logger, plus a serial data collector and plotter.
 - [`weather`](weather/): ESP32-S3 Wi-Fi weather display with an OLED and local DHT11 sensor.
 
 See each project README for hardware connections, project-specific
 prerequisites, build and upload commands, and data collection instructions.
-The GPS dashboard uses the stable Rust toolchain; the embedded projects use
-their own toolchain requirements.
+The telemetry dashboard uses the stable Rust toolchain; the embedded projects
+use their own toolchain requirements.
 
 ## Development Setup
 
@@ -78,7 +78,7 @@ git config core.hooksPath .githooks
 ```
 
 The hook checks Rust and TOML formatting, formats and lints Python, and runs
-build and Clippy checks for the GPS dashboard, Uno R3 and Uno R4 firmware,
+build and Clippy checks for the telemetry dashboard, Uno R3 and Uno R4 firmware,
 temperature logger, and propeller RPM logger. Weather firmware checks also run
 when the ESP toolchain export and weather credentials are available; otherwise
 the hook reports that they were skipped. The hook requires `taplo` and `uv`.
