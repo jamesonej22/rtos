@@ -50,6 +50,10 @@ The server provides current IMU and GPS state as JSON at `/api/imu` and
 `/api/gps`, and as live Server-Sent Events streams at `/api/imu/stream` and
 `/api/gps/stream`.
 
+On desktop, the dashboard places IMU orientation beside GPS telemetry, with the
+GPS map and reserved video area below. The IMU panel includes the BNO055
+calibration scores; on narrow screens, the panels stack vertically.
+
 The server listens on port `8080` on all network interfaces and logs the
 address selected by the system's default network route at startup. Open that
 address from another device on the same network. When GPSD is running, it

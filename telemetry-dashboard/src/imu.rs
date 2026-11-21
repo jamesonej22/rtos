@@ -17,11 +17,15 @@ pub struct ImuTelemetry {
     pub roll_deg: Option<f64>,
     pub pitch_deg: Option<f64>,
     pub yaw_deg: Option<f64>,
+    pub sys_cal: Option<u8>,
+    pub gyr_cal: Option<u8>,
+    pub acc_cal: Option<u8>,
+    pub mag_cal: Option<u8>,
     pub received_at_ms: Option<u128>,
 }
 
 impl ImuTelemetry {
-    fn from_quaternion(w: f64, x: f64, y: f64, z: f64) -> Option<Self> {
+    fn from_quaternion(w: f64, x: f64, y: f64, z: f64, calibration: [u8; 4]) -> Option<Self> {
         let norm = (w * w + x * x + y * y + z * z).sqrt();
         if !norm.is_finite() || norm == 0.0 {
             return None;
@@ -38,6 +42,10 @@ impl ImuTelemetry {
             roll_deg: Some(roll.to_degrees()),
             pitch_deg: Some(pitch.to_degrees()),
             yaw_deg: Some(yaw.to_degrees()),
+            sys_cal: Some(calibration[0]),
+            gyr_cal: Some(calibration[1]),
+            acc_cal: Some(calibration[2]),
+            mag_cal: Some(calibration[3]),
             received_at_ms: SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .ok()
@@ -53,15 +61,18 @@ fn parse_serial_line(line: &str) -> Option<ImuTelemetry> {
     let y = fields.next()?.parse::<i32>().ok()? as f64 / QUATERNION_SCALE;
     let z = fields.next()?.parse::<i32>().ok()? as f64 / QUATERNION_SCALE;
 
-    for _ in 0..4 {
-        fields.next()?.parse::<u8>().ok()?;
-    }
+    let calibration = [
+        fields.next()?.parse::<u8>().ok()?,
+        fields.next()?.parse::<u8>().ok()?,
+        fields.next()?.parse::<u8>().ok()?,
+        fields.next()?.parse::<u8>().ok()?,
+    ];
 
     if fields.next().is_some() {
         return None;
     }
 
-    ImuTelemetry::from_quaternion(w, x, y, z)
+    ImuTelemetry::from_quaternion(w, x, y, z, calibration)
 }
 
 pub async fn run_imu_serial_client(telemetry_tx: watch::Sender<ImuTelemetry>, serial_port: String) {
@@ -118,17 +129,25 @@ mod tests {
         assert_eq!(telemetry.roll_deg, None);
         assert_eq!(telemetry.pitch_deg, None);
         assert_eq!(telemetry.yaw_deg, None);
+        assert_eq!(telemetry.sys_cal, None);
+        assert_eq!(telemetry.gyr_cal, None);
+        assert_eq!(telemetry.acc_cal, None);
+        assert_eq!(telemetry.mag_cal, None);
         assert_eq!(telemetry.received_at_ms, None);
     }
 
     #[test]
     fn identity_quaternion_produces_zero_angles() {
-        let telemetry = parse_serial_line("10000,0,0,0,3,3,3,3").unwrap();
+        let telemetry = parse_serial_line("10000,0,0,0,3,2,1,0").unwrap();
 
         assert!(telemetry.connected);
         assert_eq!(telemetry.roll_deg, Some(0.0));
         assert_eq!(telemetry.pitch_deg, Some(0.0));
         assert_eq!(telemetry.yaw_deg, Some(0.0));
+        assert_eq!(telemetry.sys_cal, Some(3));
+        assert_eq!(telemetry.gyr_cal, Some(2));
+        assert_eq!(telemetry.acc_cal, Some(1));
+        assert_eq!(telemetry.mag_cal, Some(0));
         assert!(telemetry.received_at_ms.is_some());
     }
 

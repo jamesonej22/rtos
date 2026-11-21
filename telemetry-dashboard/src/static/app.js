@@ -67,7 +67,6 @@ function updateConnectionStatus(connected) {
     dot.classList.toggle("online", connected);
     dot.classList.toggle("offline", !connected);
     setText("connection-status", connected ? "Connected" : "Disconnected");
-    setText("gpsd-status", connected ? "Connected" : "Disconnected");
 }
 
 function updateImuTelemetry(data) {
@@ -79,6 +78,10 @@ function updateImuTelemetry(data) {
     setText("roll", formatNumber(data.roll_deg));
     setText("pitch", formatNumber(data.pitch_deg));
     setText("yaw", formatNumber(data.yaw_deg));
+    setText("imu-sys-cal", data.sys_cal ?? "--");
+    setText("imu-gyr-cal", data.gyr_cal ?? "--");
+    setText("imu-acc-cal", data.acc_cal ?? "--");
+    setText("imu-mag-cal", data.mag_cal ?? "--");
     setText(
         "imu-last-update",
         data.received_at_ms
@@ -100,8 +103,6 @@ function updateFixStatus(mode, status) {
     } else {
         badge.classList.add("no-fix");
     }
-
-    setText("gps-mode", status || "Unknown");
 }
 
 function updatePosition(latitude, longitude) {

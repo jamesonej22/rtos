@@ -51,24 +51,47 @@
                         <span class="panel-tag" id="imu-status">WAITING FOR IMU</span>
                     </div>
 
-                    <div class="telemetry-grid imu-grid">
-                        <div class="metric-card">
-                            <span class="metric-label">ROLL</span>
-                            <div class="metric-value"><span id="roll">--</span> <small>°</small></div>
+                    <div class="imu-layout">
+                        <div class="imu-angle-list">
+                            <div class="imu-angle-row">
+                                <span>Roll</span>
+                                <strong><span id="roll">--</span> <small>°</small></strong>
+                            </div>
+                            <div class="imu-angle-row">
+                                <span>Pitch</span>
+                                <strong><span id="pitch">--</span> <small>°</small></strong>
+                            </div>
+                            <div class="imu-angle-row">
+                                <span>Yaw</span>
+                                <strong><span id="yaw">--</span> <small>°</small></strong>
+                            </div>
                         </div>
-                        <div class="metric-card">
-                            <span class="metric-label">PITCH</span>
-                            <div class="metric-value"><span id="pitch">--</span> <small>°</small></div>
-                        </div>
-                        <div class="metric-card">
-                            <span class="metric-label">YAW</span>
-                            <div class="metric-value"><span id="yaw">--</span> <small>°</small></div>
-                        </div>
-                    </div>
 
-                    <div class="data-row">
-                        <span>Last IMU update</span>
-                        <strong id="imu-last-update">--</strong>
+                        <div class="imu-details">
+                            <div class="data-row">
+                                <span>Last update</span>
+                                <strong id="imu-last-update">--</strong>
+                            </div>
+                            <h3 class="subsection-title">Calibration</h3>
+                            <div class="imu-calibration-grid">
+                                <div class="calibration-card">
+                                    <span>System</span>
+                                    <strong><span id="imu-sys-cal">--</span> / 3</strong>
+                                </div>
+                                <div class="calibration-card">
+                                    <span>Gyroscope</span>
+                                    <strong><span id="imu-gyr-cal">--</span> / 3</strong>
+                                </div>
+                                <div class="calibration-card">
+                                    <span>Accelerometer</span>
+                                    <strong><span id="imu-acc-cal">--</span> / 3</strong>
+                                </div>
+                                <div class="calibration-card">
+                                    <span>Magnetometer</span>
+                                    <strong><span id="imu-mag-cal">--</span> / 3</strong>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -151,6 +174,17 @@
                     <p class="satellite-caption" id="satellite-caption">
                         Waiting for satellite information
                     </p>
+
+                    <div class="section-divider"></div>
+                    <h3 class="subsection-title">Receiver</h3>
+                    <div class="data-row">
+                        <span>GPS device</span>
+                        <strong id="gps-device">--</strong>
+                    </div>
+                    <div class="data-row">
+                        <span>GPS time (UTC)</span>
+                        <strong id="gps-time">--</strong>
+                    </div>
                 </section>
 
                 <section class="panel video-panel">
@@ -166,31 +200,6 @@
                         <strong>Video feed unavailable</strong>
                         <span>This area is reserved for the aircraft camera stream.</span>
                         <span class="video-protocol">RTSP INTEGRATION PLANNED</span>
-                    </div>
-                </section>
-
-                <section class="panel system-panel">
-                    <div class="panel-header">
-                        <div>
-                            <h2>System Information</h2>
-                            <p>Receiver and telemetry connection</p>
-                        </div>
-                    </div>
-                    <div class="data-row">
-                        <span>GPSD connection</span>
-                        <strong id="gpsd-status">--</strong>
-                    </div>
-                    <div class="data-row">
-                        <span>GPS device</span>
-                        <strong id="gps-device">--</strong>
-                    </div>
-                    <div class="data-row">
-                        <span>GPS time (UTC)</span>
-                        <strong id="gps-time">--</strong>
-                    </div>
-                    <div class="data-row">
-                        <span>Fix mode</span>
-                        <strong id="gps-mode">--</strong>
                     </div>
                 </section>
             </main>

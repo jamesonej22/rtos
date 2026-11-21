@@ -136,11 +136,10 @@ body {
 
 .dashboard {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.9fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(340px, 1fr);
     grid-template-areas:
-        "imu imu"
-        "map telemetry"
-        "video system";
+        "imu telemetry"
+        "map video";
     gap: 20px;
     padding: 24px 0;
 }
@@ -161,12 +160,83 @@ body {
     grid-area: imu;
 }
 
-.imu-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.imu-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-.imu-panel .data-row {
-    border-top: 1px solid var(--border);
+.imu-angle-list {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 18px;
+}
+
+.imu-angle-row {
+    min-height: 57px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel-light);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.imu-angle-row > span,
+.calibration-card > span {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.imu-angle-row strong {
+    font-size: 21px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.imu-angle-row small {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.imu-details {
+    padding: 18px;
+    border-left: 1px solid var(--border);
+}
+
+.imu-details .data-row {
+    min-height: 42px;
+    padding: 0 0 12px;
+}
+
+.imu-details .subsection-title {
+    margin: 8px 0 10px;
+}
+
+.imu-calibration-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.calibration-card {
+    min-height: 58px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 5px;
+    background: var(--panel-light);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+}
+
+.calibration-card strong {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
 }
 
 .panel-tag.imu-connected {
@@ -180,10 +250,6 @@ body {
 
 .video-panel {
     grid-area: video;
-}
-
-.system-panel {
-    grid-area: system;
 }
 
 .panel-header {
@@ -416,15 +482,6 @@ body {
     letter-spacing: 1px;
 }
 
-.system-panel .data-row {
-    min-height: 48px;
-    border-bottom: 1px solid #263342;
-}
-
-.system-panel .data-row:last-child {
-    border-bottom: 0;
-}
-
 footer {
     border-top: 1px solid var(--border);
     min-height: 48px;
@@ -446,10 +503,9 @@ footer {
         grid-template-columns: 1fr;
         grid-template-areas:
             "imu"
-            "map"
             "telemetry"
-            "video"
-            "system";
+            "map"
+            "video";
     }
 
     .status-group {
@@ -488,5 +544,14 @@ footer {
 
     .dashboard {
         gap: 14px;
+    }
+
+    .imu-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .imu-details {
+        border-top: 1px solid var(--border);
+        border-left: 0;
     }
 }
