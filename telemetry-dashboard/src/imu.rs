@@ -11,9 +11,11 @@ use tokio_serial::SerialPortBuilderExt;
 
 const SERVICE_UUID: Uuid = Uuid::from_u128(0x1234567812345678123456789abcdef0);
 const CHARACTERISTIC_UUID: Uuid = Uuid::from_u128(0x1234567812345678123456789abcdef1);
+const BLE_RELAY_NAME: &str = "Quadcopter_IMU";
 const BLE_PACKET_LEN: usize = 12;
 const SERIAL_BAUD_RATE: u32 = 115_200;
 const SERIAL_RETRY_DELAY: Duration = Duration::from_secs(2);
+const BLE_CONNECT_DELAY: Duration = Duration::from_secs(2);
 const QUATERNION_SCALE: f64 = 10_000.0;
 
 #[derive(Debug, Clone, Default, serde::Serialize)]
@@ -166,18 +168,49 @@ async fn find_imu_characteristic(
         };
         let device = adapter.device(address)?;
         let uuids = device.uuids().await?.unwrap_or_default();
-        if !uuids.contains(&SERVICE_UUID) {
+        let name = device.name().await?;
+        if !uuids.contains(&SERVICE_UUID) && name.as_deref() != Some(BLE_RELAY_NAME) {
             continue;
         }
 
-        tracing::info!("Found BLE IMU at {}", device.address());
-        drop(discovery);
+        tracing::info!(
+            "Found BLE IMU at {} (advertised name: {})",
+            device.address(),
+            name.as_deref().unwrap_or("unknown")
+        );
 
-        if !device.is_connected().await? {
+        sleep(BLE_CONNECT_DELAY).await;
+        if !device.is_services_resolved().await? {
+            tracing::info!("Connecting to BLE IMU and resolving GATT services");
             device.connect().await?;
         }
 
-        for service in device.services().await? {
+        tracing::info!("Connected to BLE IMU; resolving GATT services");
+        let services = match device.services().await {
+            Ok(services) => services,
+            Err(error) => {
+                match device.is_connected().await {
+                    Ok(true) => {
+                        if let Err(disconnect_error) = device.disconnect().await {
+                            tracing::warn!(
+                                "Could not disconnect from BLE IMU after service discovery \
+                                 failed: {disconnect_error}"
+                            );
+                        }
+                    }
+                    Ok(false) => {}
+                    Err(state_error) => {
+                        tracing::warn!(
+                            "Could not check BLE IMU connection after service discovery failed: \
+                             {state_error}"
+                        );
+                    }
+                }
+                return Err(error.into());
+            }
+        };
+
+        for service in services {
             if service.uuid().await? != SERVICE_UUID {
                 continue;
             }

@@ -64,16 +64,42 @@ cd ../bluetooth-relay
 cargo run --release
 ```
 
-On the Fedora host, install dependencies, enable Bluetooth, and run the
-dashboard from this directory:
+On the Fedora host, install dependencies and enable Bluetooth. The first time
+only, pair with the relay over BLE (not classic Bluetooth/BR/EDR). If the Pi
+was already paired through desktop settings, remove that pairing first because
+Fedora may prefer the classic bearer:
 
 ```sh
 sudo dnf install bluez dbus-devel pkgconf-pkg-config
 sudo systemctl enable --now bluetooth
+bluetoothctl
+```
+
+In `bluetoothctl`, scan specifically for LE and pair with the address shown for
+`Quadcopter_IMU`:
+
+```text
+remove 88:A2:9E:53:F0:FE
+scan le
+# Wait for Quadcopter_IMU to appear, then:
+agent DisplayYesNo
+default-agent
+pair 88:A2:9E:53:F0:FE
+info 88:A2:9E:53:F0:FE
+quit
+```
+
+Confirm the pairing prompt if one appears. In `info`, verify `LE.Bonded: yes`;
+`BREDR.Bonded: yes` alone means the classic transport was paired instead.
+Replace the example address if the Pi advertises a different one. Pairing is
+normally a one-time step. After that, the host dashboard scans for the relay
+and reconnects automatically:
+
+```sh
 cargo run -- --bluetooth
 ```
 
-The host scans for the Pi relay and reconnects automatically. Open
+Open
 [http://localhost:8080](http://localhost:8080) in the host's browser.
 
 For testing with the Uno connected directly to the host, run the dashboard
