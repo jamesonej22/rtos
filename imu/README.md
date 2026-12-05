@@ -32,11 +32,14 @@ cargo run
 
 `cargo run` uploads the firmware and releases the serial port when flashing is
 complete. To open Ravedude's serial console for manual inspection, use
-`cargo run -- -c`; close that console before starting the telemetry dashboard,
-which reads the same serial port directly.
+`cargo run -- -c`; close that console before starting the Pi relay or using the
+dashboard's direct-serial test mode, since both read the same serial device.
 
-After flashing, keep the Uno connected and run `cargo run` from
-`../telemetry-dashboard` to stream IMU and GPS telemetry to the dashboard.
+After flashing, connect the Uno to the Raspberry Pi over USB and run the
+[`bluetooth-relay`](../bluetooth-relay/README.md) project on the Pi. On the
+Fedora host, run the dashboard in Bluetooth mode (the default) to receive the
+IMU telemetry. To test the dashboard directly from the Uno instead, set
+`IMU_SOURCE=serial` and connect the Uno to the host.
 
 The firmware prints a CSV header and a row every 250 ms:
 

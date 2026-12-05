@@ -10,7 +10,8 @@ telemetry dashboard.
 - [`morse`](morse/): Morse code LED application for the Arduino Uno R3.
 - [`morse-r4`](morse-r4/): Morse code LED application for the Arduino Uno R4 WiFi.
 - [`arduino-uno-r4-hal`](arduino-uno-r4-hal/): Class-modified HAL for the Uno R4 Minima and WiFi boards, used by `morse-r4`.
-- [`telemetry-dashboard`](telemetry-dashboard/): Stable-Rust IMU and GPS telemetry dashboard with an HTTP ingestion API and local web interface.
+- [`telemetry-dashboard`](telemetry-dashboard/): Stable-Rust IMU and GPS telemetry dashboard with an HTTP API and local web interface.
+- [`bluetooth-relay`](bluetooth-relay/): Raspberry Pi relay from the Arduino IMU's USB serial output to the host dashboard over Wi-Fi or BLE.
 - [`propeller`](propeller/): Uno R3 firmware to measure propeller RPM with an IR beam-break sensor, plus a live data collector and plotter.
 - [`temperature`](temperature/): Uno R3 temperature logger, plus a serial data collector and plotter.
 - [`weather`](weather/): ESP32-S3 Wi-Fi weather display with an OLED and local DHT11 sensor.

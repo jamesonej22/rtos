@@ -27,36 +27,45 @@ const DEFAULT_ZOOM = 17;
 // Add your CARTO API key here. Browser-based map keys are visible to visitors.
 const CARTO_API_KEY = "CARTO_API_KEY";
 
-const map = L.map("map", { zoomControl: true }).setView(
-    [DEFAULT_POSITION.latitude, DEFAULT_POSITION.longitude],
-    DEFAULT_ZOOM,
-);
-
-L.tileLayer(
-    `https://{s}.basemaps.cartocdn.com/rastertiles/dark_nolabels/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_API_KEY)}`,
-    {
-        maxZoom: 19,
-        subdomains: "abcd",
-        attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    },
-).addTo(map);
-
-let positionMarker = L.circleMarker(
-    [DEFAULT_POSITION.latitude, DEFAULT_POSITION.longitude],
-    {
-        radius: 8,
-        color: "#ffffff",
-        weight: 2,
-        fillColor: "#facc15",
-        fillOpacity: 1,
-    },
-)
-    .addTo(map)
-    .bindPopup("Assumed default location (waiting for GPS fix)");
+let map = null;
+let positionMarker = null;
 let flightPath = null;
 let hasCenteredMap = false;
 let hasGpsPosition = false;
+
+if (typeof L !== "undefined") {
+    map = L.map("map", { zoomControl: true }).setView(
+        [DEFAULT_POSITION.latitude, DEFAULT_POSITION.longitude],
+        DEFAULT_ZOOM,
+    );
+
+    L.tileLayer(
+        `https://{s}.basemaps.cartocdn.com/rastertiles/dark_nolabels/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_API_KEY)}`,
+        {
+            maxZoom: 19,
+            subdomains: "abcd",
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        },
+    ).addTo(map);
+
+    positionMarker = L.circleMarker(
+        [DEFAULT_POSITION.latitude, DEFAULT_POSITION.longitude],
+        {
+            radius: 8,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: "#facc15",
+            fillOpacity: 1,
+        },
+    )
+        .addTo(map)
+        .bindPopup("Assumed default location (waiting for GPS fix)");
+} else {
+    document.getElementById("map-position-notice").textContent =
+        "Map unavailable because Leaflet did not load. IMU telemetry remains active.";
+    console.warn("Leaflet did not load; map display is unavailable.");
+}
 
 const trackPoints = [];
 const MAX_TRACK_POINTS = 500;
@@ -118,10 +127,16 @@ function updatePosition(latitude, longitude) {
 
     const position = [latitude, longitude];
 
-    document.getElementById("map-position-notice").classList.add("hidden");
+    if (map) {
+        document.getElementById("map-position-notice").classList.add("hidden");
+    }
     setText("latitude", formatCoordinate(latitude, "N", "S"));
     setText("longitude", formatCoordinate(longitude, "E", "W"));
     setText("map-coordinates", `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`);
+
+    if (!map || !positionMarker) {
+        return;
+    }
 
     if (!hasGpsPosition) {
         positionMarker.setStyle({ fillColor: "#38bdf8" });
