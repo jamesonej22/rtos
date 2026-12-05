@@ -10,6 +10,12 @@ the host with `--bluetooth` and run the BLE relay on the Pi.
 | Wi-Fi (default) | Dashboard reads Uno over USB serial | Open `http://<pi-ip>:8080` |
 | Bluetooth | Relay reads Uno and sends BLE | Run dashboard with `--bluetooth`; open `http://localhost:8080` |
 
+In Bluetooth mode, the Rust dashboard process is the BLE client: it reads the
+relay's notifications and updates the same IMU state used in Wi-Fi mode. The
+browser continues to receive telemetry through the dashboard's existing
+`/api/imu/stream` SSE endpoint; `src/static/app.js` does not connect to BLE
+directly.
+
 ## Requirements
 
 - Stable Rust (1.85 or newer)
