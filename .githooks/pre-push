@@ -47,10 +47,13 @@ echo "Running Clippy for morse..."
 )
 
 echo "Checking temperature..."
-cargo check -p temperature --target avr-none
+(
+    cd "$ROOT/temperature"
+    cargo check --target avr-none
 
-echo "Running Clippy for temperature..."
-cargo clippy -p temperature --target avr-none -- -D warnings
+    echo "Running Clippy for temperature..."
+    cargo clippy --target avr-none -- -D warnings
+)
 
 echo "Checking propeller..."
 (
