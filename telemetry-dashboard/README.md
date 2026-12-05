@@ -28,7 +28,7 @@ projects in the workspace.
 Install the Fedora host dependencies:
 
 ```sh
-sudo dnf install bluez dbus-devel pkgconf-pkg-config
+sudo dnf install dbus-devel pkgconf-pkg-config
 ```
 
 Flash the firmware to the Uno once if it is not already installed, then connect
@@ -60,6 +60,7 @@ To select BLE instead, enable Bluetooth on Fedora and run the dashboard with
 `--bluetooth`:
 
 ```sh
+sudo dnf install bluez
 sudo systemctl enable --now bluetooth
 cargo run -- --bluetooth
 ```
@@ -80,11 +81,9 @@ Pi, select the serial input:
 IMU_SOURCE=serial IMU_SERIAL_PORT=/dev/ttyACM0 cargo run
 ```
 
-The host-side source defaults to Wi-Fi. `--bluetooth` takes precedence over
-`IMU_SOURCE`; set `IMU_SOURCE=serial` to test with a Uno connected directly to
-the host. The serial testing mode defaults to `/dev/ttyACM0`; the user running
-it needs permission to access that device. Do not open Ravedude's serial
-console while the dashboard reads it.
+`--bluetooth` takes precedence over `IMU_SOURCE`. The serial test requires
+access to the Uno's serial device; do not open Ravedude's serial console while
+the dashboard reads it.
 
 The server provides current IMU and GPS state as JSON at `/api/imu` and
 `/api/gps`, and as live Server-Sent Events streams at `/api/imu/stream` and

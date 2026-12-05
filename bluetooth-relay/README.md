@@ -79,12 +79,13 @@ On Raspberry Pi OS, install the BLE and D-Bus build dependencies:
 
 ```sh
 sudo apt update
-sudo apt install bluez libdbus-1-dev pkg-config
+sudo apt install libdbus-1-dev pkg-config
 ```
 
 Start the Bluetooth service only when using BLE mode:
 
 ```sh
+sudo apt install bluez
 sudo systemctl enable --now bluetooth
 ```
 
@@ -106,12 +107,13 @@ The relay retries a missing or disconnected serial device and keeps running.
 Install the build requirements:
 
 ```sh
-sudo dnf install bluez dbus-devel pkgconf-pkg-config
+sudo dnf install dbus-devel pkgconf-pkg-config
 ```
 
 Start Bluetooth only when using BLE mode:
 
 ```sh
+sudo dnf install bluez
 sudo systemctl enable --now bluetooth
 ```
 
