@@ -58,15 +58,3 @@ dotenvy = "0.15.0"
 
 [package.metadata.cargo-machete]
 ignored = ["der"]
-
-[profile.dev]
-opt-level = "s"
-
-[profile.release]
-codegen-units = 1
-debug = 2
-lto = 'fat'
-opt-level = 's'
-
-[profile.dev.package.esp-radio]
-opt-level = 's'
