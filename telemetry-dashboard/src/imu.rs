@@ -59,7 +59,7 @@ impl ImuTelemetry {
     }
 }
 
-#[derive(Debug, Clone, Copy, serde::Deserialize)]
+#[derive(Debug, Clone, Copy)]
 pub struct ImuSample {
     pub w_x1e4: i16,
     pub x_x1e4: i16,

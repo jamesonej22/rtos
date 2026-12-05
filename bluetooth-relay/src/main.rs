@@ -12,7 +12,6 @@ use bluer::{
     },
 };
 use futures::{StreamExt, pin_mut};
-use serde::Serialize;
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
     sync::watch,
@@ -27,7 +26,7 @@ const SERVICE_UUID: Uuid = Uuid::from_u128(0x1234567812345678123456789abcdef0);
 const CHARACTERISTIC_UUID: Uuid = Uuid::from_u128(0x1234567812345678123456789abcdef1);
 const TELEMETRY_PACKET_LEN: usize = 12;
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy)]
 struct ImuSample {
     w_x1e4: i16,
     x_x1e4: i16,
@@ -117,37 +116,6 @@ async fn run_serial_reader(
     }
 }
 
-async fn run_wifi_relay(
-    mut telemetry_rx: watch::Receiver<Option<ImuSample>>,
-    host_url: String,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(2))
-        .build()?;
-    println!("Sending IMU telemetry to {host_url}");
-
-    loop {
-        if telemetry_rx.changed().await.is_err() {
-            break;
-        }
-        let Some(sample) = *telemetry_rx.borrow_and_update() else {
-            continue;
-        };
-
-        match client.post(&host_url).json(&sample).send().await {
-            Ok(response) if response.status().is_success() => {}
-            Ok(response) => {
-                eprintln!("Dashboard rejected IMU sample: HTTP {}", response.status());
-            }
-            Err(error) => {
-                eprintln!("Unable to send IMU sample to dashboard: {error}");
-            }
-        }
-    }
-
-    Ok(())
-}
-
 async fn send_ble_packet(
     writer: &mut Option<CharacteristicWriter>,
     packet: [u8; TELEMETRY_PACKET_LEN],
@@ -235,52 +203,15 @@ async fn run_bluetooth_relay(
     Ok(())
 }
 
-fn bluetooth_mode() -> Result<bool, std::io::Error> {
-    let mut args = std::env::args().skip(1);
-    let Some(argument) = args.next() else {
-        return Ok(false);
-    };
-
-    if argument != "--bluetooth" || args.next().is_some() {
-        return Err(std::io::Error::other("supported argument: --bluetooth"));
-    }
-
-    Ok(true)
-}
-
-fn configured_host_url() -> Result<String, Box<dyn std::error::Error>> {
-    let host_url = std::env::var("IMU_HOST_URL").map_err(|_| {
-        std::io::Error::other(
-            "set IMU_HOST_URL to the dashboard's http://<host>:8080/api/imu address",
-        )
-    })?;
-    let parsed_url = reqwest::Url::parse(&host_url)?;
-    if parsed_url.scheme() != "http" {
-        return Err(std::io::Error::other("IMU_HOST_URL must use http://").into());
-    }
-
-    Ok(host_url)
-}
-
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let bluetooth = bluetooth_mode()?;
-    let host_url = if bluetooth {
-        None
-    } else {
-        Some(configured_host_url()?)
-    };
     let serial_port =
         std::env::var("IMU_SERIAL_PORT").unwrap_or_else(|_| DEFAULT_SERIAL_PORT.to_owned());
     let (telemetry_tx, telemetry_rx) = watch::channel(None);
 
     tokio::spawn(run_serial_reader(telemetry_tx, serial_port));
 
-    if let Some(host_url) = host_url {
-        run_wifi_relay(telemetry_rx, host_url).await
-    } else {
-        run_bluetooth_relay(telemetry_rx).await
-    }
+    run_bluetooth_relay(telemetry_rx).await
 }
 
 #[cfg(test)]
@@ -288,7 +219,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_serial_sample_for_wifi_and_bluetooth_transports() {
+    fn parses_serial_sample_and_encodes_ble_packet() {
         let sample = parse_serial_line("10000,0,-1,32767,3,2,1,0").unwrap();
 
         assert_eq!(
