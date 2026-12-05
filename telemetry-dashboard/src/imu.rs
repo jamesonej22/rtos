@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use bluer::{Adapter, AdapterEvent, Device, Uuid, gatt::remote::Characteristic};
-use futures_util::{StreamExt, pin_mut};
+use futures_util::StreamExt;
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
     sync::watch,
@@ -206,11 +206,15 @@ async fn connect_and_read_bluetooth(
     adapter.set_powered(true).await?;
 
     let (_device, characteristic) = find_imu_characteristic(&adapter).await?;
-    let notifications = characteristic.notify().await?;
-    pin_mut!(notifications);
+    let notifications = characteristic.notify_io().await?;
     tracing::info!("Subscribed to BLE IMU notifications");
 
-    while let Some(packet) = notifications.next().await {
+    loop {
+        let packet = notifications.recv().await?;
+        if packet.is_empty() {
+            break;
+        }
+
         if let Some(telemetry) = parse_ble_packet(&packet) {
             telemetry_tx.send_replace(telemetry);
         } else {
