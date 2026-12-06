@@ -1,7 +1,8 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use bluer::{
-    Adapter, AdapterEvent, Device, DiscoveryFilter, DiscoveryTransport, Uuid,
+    Adapter, AdapterEvent, Address, Device, DiscoveryFilter, DiscoveryTransport, Uuid,
+    agent::{Agent, ReqError},
     gatt::remote::Characteristic,
 };
 use futures_util::{StreamExt, pin_mut};
@@ -22,6 +23,45 @@ const BLE_RETRY_DELAY: Duration = Duration::from_secs(5);
 const BLE_CONNECT_DELAY: Duration = Duration::from_secs(2);
 const BLE_SCAN_STATUS_INTERVAL: Duration = Duration::from_secs(10);
 const QUATERNION_SCALE: f64 = 10_000.0;
+
+fn pairing_agent(relay_address: Address) -> Agent {
+    let authorization_relay = relay_address;
+    let confirmation_relay = relay_address;
+
+    Agent {
+        request_authorization: Some(Box::new(move |request| {
+            let allowed = request.device == authorization_relay;
+            tracing::info!(
+                device = %request.device,
+                allowed,
+                "BLE pairing authorization request"
+            );
+            Box::pin(async move {
+                if allowed {
+                    Ok(())
+                } else {
+                    Err(ReqError::Rejected)
+                }
+            })
+        })),
+        request_confirmation: Some(Box::new(move |request| {
+            let allowed = request.device == confirmation_relay;
+            tracing::info!(
+                device = %request.device,
+                allowed,
+                "BLE pairing confirmation request"
+            );
+            Box::pin(async move {
+                if allowed {
+                    Ok(())
+                } else {
+                    Err(ReqError::Rejected)
+                }
+            })
+        })),
+        ..Default::default()
+    }
+}
 
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct ImuTelemetry {
@@ -228,6 +268,7 @@ async fn find_imu_device(
 }
 
 async fn find_imu_characteristic(
+    session: &bluer::Session,
     adapter: &Adapter,
 ) -> Result<(Device, Characteristic), Box<dyn std::error::Error + Send + Sync>> {
     let device = find_imu_device(adapter).await?;
@@ -236,8 +277,11 @@ async fn find_imu_characteristic(
     if !device.is_paired().await? {
         tracing::info!(
             address = %device.address(),
-            "BLE relay is not paired; requesting BlueZ pairing (approve the system prompt if shown)"
+            "BLE relay is not paired; requesting headless pairing for this relay only"
         );
+        let _pairing_agent = session
+            .register_agent(pairing_agent(device.address()))
+            .await?;
         device.pair().await?;
         tracing::info!(address = %device.address(), "BLE pairing completed");
     }
@@ -331,7 +375,7 @@ async fn connect_and_read_bluetooth(
         "BLE client adapter ready"
     );
 
-    let (_device, characteristic) = find_imu_characteristic(&adapter).await?;
+    let (_device, characteristic) = find_imu_characteristic(&session, &adapter).await?;
     tracing::info!("Starting standard GATT notifications for the BLE IMU");
     let notifications = characteristic.notify().await?;
     tracing::info!("Subscribed to BLE IMU notifications");

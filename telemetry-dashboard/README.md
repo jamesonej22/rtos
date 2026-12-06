@@ -71,9 +71,10 @@ cargo run --release
 ```
 
 On the Fedora host, install dependencies and enable Bluetooth. The first time
-only, the dashboard requests BlueZ pairing when it finds an unpaired relay.
-Approve any pairing prompt from Fedora's Bluetooth agent; the dashboard never
-silently accepts a new bond:
+only, the dashboard requests BLE pairing when it finds an unpaired relay and
+automatically authorizes the discovered relay. The Pi relay must also be
+started with `BLE_ALLOWED_CENTRAL` set to the Fedora adapter address; it
+authorizes only that host:
 
 ```sh
 sudo dnf install bluez dbus-devel pkgconf-pkg-config
@@ -90,11 +91,16 @@ with:
 RUST_LOG=debug cargo run -- --bluetooth
 ```
 
+This headless pairing automatically confirms pairing requests for the
+allowlisted peer and does not provide user-verified man-in-the-middle
+protection. The Pi's allowlist limits automatic pairing to the configured
+Fedora adapter address; use it only with trusted equipment.
+
 If an existing desktop-settings pairing is classic Bluetooth only, BlueZ may
 prefer that bearer instead of BLE. Check `bluetoothctl info <pi-address>` for
 `LE.Bonded: yes`; `BREDR.Bonded: yes` alone is not an LE bond. Remove that
 existing device pairing in Fedora's Bluetooth settings, then rerun the
-dashboard and approve its BLE pairing prompt.
+dashboard and relay with the configured host address.
 
 Open [http://localhost:8080](http://localhost:8080) in the host's browser.
 

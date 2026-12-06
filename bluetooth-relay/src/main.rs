@@ -1,8 +1,9 @@
 use std::time::Duration;
 
 use bluer::{
-    Uuid,
+    Address, Uuid,
     adv::Advertisement,
+    agent::{Agent, ReqError},
     gatt::local::{
         Application, Characteristic, CharacteristicNotifier, CharacteristicNotify,
         CharacteristicNotifyMethod, Service, service_control,
@@ -23,6 +24,63 @@ const SERIAL_RETRY_DELAY: Duration = Duration::from_secs(2);
 const SERVICE_UUID: Uuid = Uuid::from_u128(0x1234567812345678123456789abcdef0);
 const CHARACTERISTIC_UUID: Uuid = Uuid::from_u128(0x1234567812345678123456789abcdef1);
 const TELEMETRY_PACKET_LEN: usize = 12;
+
+fn pairing_agent(allowed_central: Address) -> Agent {
+    let authorization_central = allowed_central;
+    let confirmation_central = allowed_central;
+    let service_central = allowed_central;
+
+    Agent {
+        request_default: true,
+        request_authorization: Some(Box::new(move |request| {
+            let allowed = request.device == authorization_central;
+            tracing::info!(
+                device = %request.device,
+                allowed,
+                "BLE pairing authorization request"
+            );
+            Box::pin(async move {
+                if allowed {
+                    Ok(())
+                } else {
+                    Err(ReqError::Rejected)
+                }
+            })
+        })),
+        request_confirmation: Some(Box::new(move |request| {
+            let allowed = request.device == confirmation_central;
+            tracing::info!(
+                device = %request.device,
+                allowed,
+                "BLE pairing confirmation request"
+            );
+            Box::pin(async move {
+                if allowed {
+                    Ok(())
+                } else {
+                    Err(ReqError::Rejected)
+                }
+            })
+        })),
+        authorize_service: Some(Box::new(move |request| {
+            let allowed = request.device == service_central && request.service == SERVICE_UUID;
+            tracing::info!(
+                device = %request.device,
+                service = %request.service,
+                allowed,
+                "BLE service authorization request"
+            );
+            Box::pin(async move {
+                if allowed {
+                    Ok(())
+                } else {
+                    Err(ReqError::Rejected)
+                }
+            })
+        })),
+        ..Default::default()
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 struct ImuSample {
@@ -163,6 +221,25 @@ async fn run_bluetooth_relay(
     let session = bluer::Session::new().await?;
     let adapter = session.default_adapter().await?;
     adapter.set_powered(true).await?;
+
+    let _pairing_agent = match std::env::var("BLE_ALLOWED_CENTRAL") {
+        Ok(address) => {
+            let allowed_central = address.parse::<Address>()?;
+            let agent = session
+                .register_agent(pairing_agent(allowed_central))
+                .await?;
+            tracing::info!(
+                allowed_central = %allowed_central,
+                "Headless BLE pairing agent registered for the allowed host"
+            );
+            Some(agent)
+        }
+        Err(std::env::VarError::NotPresent) => {
+            tracing::warn!("BLE_ALLOWED_CENTRAL is unset; automatic headless pairing is disabled");
+            None
+        }
+        Err(error) => return Err(error.into()),
+    };
 
     tracing::info!(
         adapter = %adapter.name(),

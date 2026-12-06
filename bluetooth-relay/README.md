@@ -19,16 +19,22 @@ sudo systemctl enable --now bluetooth
 From this directory, start the relay:
 
 ```sh
-cargo run --release
+BLE_ALLOWED_CENTRAL=48:45:E6:02:F2:52 cargo run --release
 ```
+
+Replace the example address with the Fedora adapter address logged by the
+dashboard as `BLE client adapter ready`. This enables headless pairing only
+with that host. Without `BLE_ALLOWED_CENTRAL`, the relay still runs for
+previously paired hosts, but it does not register an automatic pairing agent.
 
 The relay reads `/dev/ttyACM0` by default; override it with
 `IMU_SERIAL_PORT` if needed. It retries when the serial device disconnects.
 Timestamped tracing logs show serial connection/retry, adapter startup,
-advertising, GATT registration, and client subscriptions. For more detail, run:
+advertising, GATT registration, pairing authorization, and client
+subscriptions. For more detail, run:
 
 ```sh
-RUST_LOG=debug cargo run --release
+BLE_ALLOWED_CENTRAL=48:45:E6:02:F2:52 RUST_LOG=debug cargo run --release
 ```
 
 Wait for `BLE GATT service registered; waiting for a client subscription`.
@@ -51,9 +57,10 @@ cargo run -- --bluetooth
 ```
 
 On first use, the dashboard requests BLE pairing through BlueZ if no bond
-exists. Approve the Fedora Bluetooth system prompt if shown. Once paired, the
-dashboard scans for the relay and reconnects automatically. The dashboard
-serves the page at
+exists and automatically authorizes only the discovered relay. Ensure the Pi
+relay is running with `BLE_ALLOWED_CENTRAL` set to the Fedora adapter address.
+Once paired, the dashboard scans for the relay and reconnects automatically.
+The dashboard serves the page at
 [http://localhost:8080](http://localhost:8080). The host does not need the Uno
 connected by USB.
 
