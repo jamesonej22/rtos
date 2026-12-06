@@ -75,7 +75,9 @@ notification is 12 bytes:
 | 11 | Magnetometer calibration (0–3) |
 
 This fits within the default BLE notification payload size. The dashboard
-converts the quaternion to Euler angles on the host.
+converts the quaternion to Euler angles on the host. The relay uses standard
+GATT notifications (`StartNotify`) for compatibility with the dashboard's
+BlueZ client.
 
 ## Checks
 

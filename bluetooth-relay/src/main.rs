@@ -3,18 +3,15 @@ use std::time::Duration;
 use bluer::{
     Uuid,
     adv::Advertisement,
-    gatt::{
-        CharacteristicWriter,
-        local::{
-            Application, Characteristic, CharacteristicControlEvent, CharacteristicNotify,
-            CharacteristicNotifyMethod, Service, characteristic_control, service_control,
-        },
+    gatt::local::{
+        Application, Characteristic, CharacteristicNotifier, CharacteristicNotify,
+        CharacteristicNotifyMethod, Service, service_control,
     },
 };
-use futures::{StreamExt, pin_mut};
+use futures::FutureExt;
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
-    sync::watch,
+    sync::{mpsc, watch},
     time::sleep,
 };
 use tokio_serial::SerialPortBuilderExt;
@@ -139,15 +136,15 @@ async fn run_serial_reader(
 }
 
 async fn send_ble_packet(
-    writer: &mut Option<CharacteristicWriter>,
+    notifier: &mut Option<CharacteristicNotifier>,
     packet: [u8; TELEMETRY_PACKET_LEN],
 ) {
-    if let Some(notifier) = writer.as_mut() {
-        match notifier.send(&packet).await {
+    if let Some(active_notifier) = notifier.as_mut() {
+        match active_notifier.notify(packet.to_vec()).await {
             Ok(()) => {}
             Err(error) => {
                 tracing::warn!(%error, "BLE notification failed; waiting for a client to resubscribe");
-                *writer = None;
+                *notifier = None;
             }
         }
     }
@@ -179,7 +176,16 @@ async fn run_bluetooth_relay(
     );
 
     let (service_control, service_handle) = service_control();
-    let (characteristic_events, characteristic_handle) = characteristic_control();
+    let (notifier_tx, mut notifier_rx) = mpsc::unbounded_channel();
+    let notify_fn = move |notifier| {
+        let notifier_tx = notifier_tx.clone();
+        async move {
+            if notifier_tx.send(notifier).is_err() {
+                tracing::warn!("BLE notification session could not be handed to the relay");
+            }
+        }
+        .boxed()
+    };
     let application = Application {
         services: vec![Service {
             uuid: SERVICE_UUID,
@@ -188,10 +194,9 @@ async fn run_bluetooth_relay(
                 uuid: CHARACTERISTIC_UUID,
                 notify: Some(CharacteristicNotify {
                     notify: true,
-                    method: CharacteristicNotifyMethod::Io,
+                    method: CharacteristicNotifyMethod::Fun(Box::new(notify_fn)),
                     ..Default::default()
                 }),
-                control_handle: characteristic_handle,
                 ..Default::default()
             }],
             control_handle: service_handle,
@@ -208,8 +213,7 @@ async fn run_bluetooth_relay(
         "BLE GATT service registered; waiting for a client subscription"
     );
 
-    let mut writer: Option<CharacteristicWriter> = None;
-    pin_mut!(characteristic_events);
+    let mut notifier: Option<CharacteristicNotifier> = None;
 
     loop {
         tokio::select! {
@@ -218,16 +222,15 @@ async fn run_bluetooth_relay(
                     break;
                 }
                 if let Some(sample) = *telemetry_rx.borrow_and_update() {
-                    send_ble_packet(&mut writer, encode_ble_packet(sample)).await;
+                    send_ble_packet(&mut notifier, encode_ble_packet(sample)).await;
                 }
             }
-            event = characteristic_events.next() => {
-                match event {
-                    Some(CharacteristicControlEvent::Notify(notifier)) => {
+            notification_session = notifier_rx.recv() => {
+                match notification_session {
+                    Some(active_notifier) => {
                         tracing::info!("BLE client subscribed to IMU telemetry");
-                        writer = Some(notifier);
+                        notifier = Some(active_notifier);
                     }
-                    Some(CharacteristicControlEvent::Write(_)) => {}
                     None => break,
                 }
             }

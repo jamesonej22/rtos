@@ -4,7 +4,7 @@ use bluer::{
     Adapter, AdapterEvent, Device, DiscoveryFilter, DiscoveryTransport, Uuid,
     gatt::remote::Characteristic,
 };
-use futures_util::StreamExt;
+use futures_util::{StreamExt, pin_mut};
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
     sync::watch,
@@ -332,17 +332,13 @@ async fn connect_and_read_bluetooth(
     );
 
     let (_device, characteristic) = find_imu_characteristic(&adapter).await?;
-    tracing::info!("Subscribing to BLE IMU notifications");
-    let notifications = characteristic.notify_io().await?;
+    tracing::info!("Starting standard GATT notifications for the BLE IMU");
+    let notifications = characteristic.notify().await?;
     tracing::info!("Subscribed to BLE IMU notifications");
+    pin_mut!(notifications);
 
     let mut first_packet = true;
-    loop {
-        let packet = notifications.recv().await?;
-        if packet.is_empty() {
-            break;
-        }
-
+    while let Some(packet) = notifications.next().await {
         if let Some(telemetry) = parse_ble_packet(&packet) {
             if first_packet {
                 tracing::info!(
@@ -360,7 +356,7 @@ async fn connect_and_read_bluetooth(
         }
     }
 
-    Ok(())
+    Err(std::io::Error::other("BLE IMU notification stream closed").into())
 }
 
 async fn connect_and_read(
