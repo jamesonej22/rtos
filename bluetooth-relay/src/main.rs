@@ -18,6 +18,7 @@ use tokio::{
     time::sleep,
 };
 use tokio_serial::SerialPortBuilderExt;
+use tracing_subscriber::EnvFilter;
 
 const DEFAULT_SERIAL_PORT: &str = "/dev/ttyACM0";
 const BAUD_RATE: u32 = 115_200;
@@ -83,35 +84,56 @@ async fn run_serial_reader(
     loop {
         match tokio_serial::new(&serial_port, BAUD_RATE).open_native_async() {
             Ok(serial) => {
-                println!("Connected to Arduino on {serial_port}");
+                tracing::info!(serial_port, baud_rate = BAUD_RATE, "Connected to Arduino");
                 let mut reader = BufReader::new(serial);
                 let mut line = String::new();
+                let mut first_sample = true;
 
                 loop {
                     line.clear();
                     match reader.read_line(&mut line).await {
                         Ok(0) => {
-                            eprintln!("Arduino serial disconnected; reconnecting.");
+                            tracing::warn!("Arduino serial connection closed");
                             break;
                         }
                         Ok(_) => {
                             if let Some(sample) = parse_serial_line(&line) {
+                                if first_sample {
+                                    tracing::info!(
+                                        sys_cal = sample.sys_cal,
+                                        gyr_cal = sample.gyr_cal,
+                                        acc_cal = sample.acc_cal,
+                                        mag_cal = sample.mag_cal,
+                                        "Received first valid IMU sample from Arduino"
+                                    );
+                                    first_sample = false;
+                                }
+                                tracing::trace!(?sample, "Read IMU serial sample");
                                 telemetry_tx.send_replace(Some(sample));
+                            } else {
+                                tracing::debug!(
+                                    "Ignoring non-telemetry Arduino serial line: {}",
+                                    line.trim()
+                                );
                             }
                         }
                         Err(error) => {
-                            eprintln!("Arduino serial read failed: {error}; reconnecting.");
+                            tracing::warn!(%error, "Arduino serial read failed");
                             break;
                         }
                     }
                 }
             }
             Err(error) => {
-                eprintln!("Unable to open {serial_port}: {error}");
+                tracing::warn!(serial_port, %error, "Unable to open Arduino serial port");
             }
         }
 
         telemetry_tx.send_replace(None);
+        tracing::info!(
+            retry_seconds = SERIAL_RETRY_DELAY.as_secs(),
+            "Retrying Arduino serial connection"
+        );
         sleep(SERIAL_RETRY_DELAY).await;
     }
 }
@@ -124,7 +146,7 @@ async fn send_ble_packet(
         match notifier.send(&packet).await {
             Ok(()) => {}
             Err(error) => {
-                eprintln!("BLE notification failed: {error}");
+                tracing::warn!(%error, "BLE notification failed; waiting for a client to resubscribe");
                 *writer = None;
             }
         }
@@ -138,7 +160,11 @@ async fn run_bluetooth_relay(
     let adapter = session.default_adapter().await?;
     adapter.set_powered(true).await?;
 
-    println!("Bluetooth adapter: {}", adapter.name());
+    tracing::info!(
+        adapter = %adapter.name(),
+        address = %adapter.address().await?,
+        "Bluetooth adapter ready"
+    );
     let advertisement = Advertisement {
         service_uuids: vec![SERVICE_UUID].into_iter().collect(),
         discoverable: Some(true),
@@ -146,6 +172,11 @@ async fn run_bluetooth_relay(
         ..Default::default()
     };
     let _advertisement_handle = adapter.advertise(advertisement).await?;
+    tracing::info!(
+        service_uuid = %SERVICE_UUID,
+        local_name = "Quadcopter_IMU",
+        "BLE IMU advertisement started"
+    );
 
     let (service_control, service_handle) = service_control();
     let (characteristic_events, characteristic_handle) = characteristic_control();
@@ -170,9 +201,12 @@ async fn run_bluetooth_relay(
     };
     let _application_handle = adapter.serve_gatt_application(application).await?;
 
-    println!("BLE GATT service registered.");
-    println!("GATT service handle: 0x{:x}", service_control.handle()?);
-    println!("Waiting for a BLE client to subscribe...");
+    tracing::info!(
+        service_uuid = %SERVICE_UUID,
+        characteristic_uuid = %CHARACTERISTIC_UUID,
+        service_handle = format_args!("0x{:x}", service_control.handle()?),
+        "BLE GATT service registered; waiting for a client subscription"
+    );
 
     let mut writer: Option<CharacteristicWriter> = None;
     pin_mut!(characteristic_events);
@@ -190,7 +224,7 @@ async fn run_bluetooth_relay(
             event = characteristic_events.next() => {
                 match event {
                     Some(CharacteristicControlEvent::Notify(notifier)) => {
-                        println!("BLE client subscribed to IMU telemetry.");
+                        tracing::info!("BLE client subscribed to IMU telemetry");
                         writer = Some(notifier);
                     }
                     Some(CharacteristicControlEvent::Write(_)) => {}
@@ -205,13 +239,29 @@ async fn run_bluetooth_relay(
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
+        .init();
+
     let serial_port =
         std::env::var("IMU_SERIAL_PORT").unwrap_or_else(|_| DEFAULT_SERIAL_PORT.to_owned());
+    tracing::info!(
+        serial_port,
+        baud_rate = BAUD_RATE,
+        "Starting Bluetooth IMU relay"
+    );
     let (telemetry_tx, telemetry_rx) = watch::channel(None);
 
     tokio::spawn(run_serial_reader(telemetry_tx, serial_port));
 
-    run_bluetooth_relay(telemetry_rx).await
+    let result = run_bluetooth_relay(telemetry_rx).await;
+    if let Err(error) = &result {
+        tracing::error!(%error, "Bluetooth IMU relay stopped with an error");
+    }
+
+    result
 }
 
 #[cfg(test)]

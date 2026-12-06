@@ -24,7 +24,16 @@ cargo run --release
 
 The relay reads `/dev/ttyACM0` by default; override it with
 `IMU_SERIAL_PORT` if needed. It retries when the serial device disconnects.
-Wait for the `BLE GATT service registered` message.
+Timestamped tracing logs show serial connection/retry, adapter startup,
+advertising, GATT registration, and client subscriptions. For more detail, run:
+
+```sh
+RUST_LOG=debug cargo run --release
+```
+
+Wait for `BLE GATT service registered; waiting for a client subscription`.
+When the host subscribes, the relay logs `BLE client subscribed to IMU
+telemetry`.
 
 ## Fedora host
 
@@ -41,7 +50,10 @@ From `../telemetry-dashboard`, run:
 cargo run -- --bluetooth
 ```
 
-The dashboard connects to the Pi relay and serves the page at
+On first use, the dashboard requests BLE pairing through BlueZ if no bond
+exists. Approve the Fedora Bluetooth system prompt if shown. Once paired, the
+dashboard scans for the relay and reconnects automatically. The dashboard
+serves the page at
 [http://localhost:8080](http://localhost:8080). The host does not need the Uno
 connected by USB.
 

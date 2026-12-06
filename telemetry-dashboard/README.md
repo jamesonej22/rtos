@@ -71,42 +71,32 @@ cargo run --release
 ```
 
 On the Fedora host, install dependencies and enable Bluetooth. The first time
-only, pair with the relay over BLE (not classic Bluetooth/BR/EDR). If the Pi
-was already paired through desktop settings, remove that pairing first because
-Fedora may prefer the classic bearer:
+only, the dashboard requests BlueZ pairing when it finds an unpaired relay.
+Approve any pairing prompt from Fedora's Bluetooth agent; the dashboard never
+silently accepts a new bond:
 
 ```sh
 sudo dnf install bluez dbus-devel pkgconf-pkg-config
 sudo systemctl enable --now bluetooth
-bluetoothctl
-```
-
-In `bluetoothctl`, scan specifically for LE and pair with the address shown for
-`Quadcopter_IMU`:
-
-```text
-remove 88:A2:9E:53:F0:FE
-scan le
-# Wait for Quadcopter_IMU to appear, then:
-agent DisplayYesNo
-default-agent
-pair 88:A2:9E:53:F0:FE
-info 88:A2:9E:53:F0:FE
-quit
-```
-
-Confirm the pairing prompt if one appears. In `info`, verify `LE.Bonded: yes`;
-`BREDR.Bonded: yes` alone means the classic transport was paired instead.
-Replace the example address if the Pi advertises a different one. Pairing is
-normally a one-time step. After that, the host dashboard scans for the relay
-and reconnects automatically:
-
-```sh
 cargo run -- --bluetooth
 ```
 
-Open
-[http://localhost:8080](http://localhost:8080) in the host's browser.
+After pairing, reconnection is automatic on later runs. For troubleshooting,
+the dashboard logs scan, pairing, connection, GATT discovery, and subscription
+events in the same timestamped tracing format as the relay. Enable debug logs
+with:
+
+```sh
+RUST_LOG=debug cargo run -- --bluetooth
+```
+
+If an existing desktop-settings pairing is classic Bluetooth only, BlueZ may
+prefer that bearer instead of BLE. Check `bluetoothctl info <pi-address>` for
+`LE.Bonded: yes`; `BREDR.Bonded: yes` alone is not an LE bond. Remove that
+existing device pairing in Fedora's Bluetooth settings, then rerun the
+dashboard and approve its BLE pairing prompt.
+
+Open [http://localhost:8080](http://localhost:8080) in the host's browser.
 
 For testing with the Uno connected directly to the host, run the dashboard
 without `--bluetooth`; set `IMU_SERIAL_PORT` if the device is not
