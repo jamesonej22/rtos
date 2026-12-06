@@ -138,13 +138,20 @@ async fn run_serial_reader(
 async fn send_ble_packet(
     notifier: &mut Option<CharacteristicNotifier>,
     packet: [u8; TELEMETRY_PACKET_LEN],
+    first_notification: &mut bool,
 ) {
     if let Some(active_notifier) = notifier.as_mut() {
         match active_notifier.notify(packet.to_vec()).await {
-            Ok(()) => {}
+            Ok(()) => {
+                if *first_notification {
+                    tracing::info!("Sent first IMU notification to BLE client");
+                    *first_notification = false;
+                }
+            }
             Err(error) => {
                 tracing::warn!(%error, "BLE notification failed; waiting for a client to resubscribe");
                 *notifier = None;
+                *first_notification = true;
             }
         }
     }
@@ -180,8 +187,9 @@ async fn run_bluetooth_relay(
     let notify_fn = move |notifier| {
         let notifier_tx = notifier_tx.clone();
         async move {
+            tracing::info!("BlueZ accepted a BLE notification subscription");
             if notifier_tx.send(notifier).is_err() {
-                tracing::warn!("BLE notification session could not be handed to the relay");
+                tracing::error!("BLE notification session could not be handed to the relay");
             }
         }
         .boxed()
@@ -214,24 +222,42 @@ async fn run_bluetooth_relay(
     );
 
     let mut notifier: Option<CharacteristicNotifier> = None;
+    let mut first_notification = true;
 
     loop {
         tokio::select! {
-            changed = telemetry_rx.changed() => {
-                if changed.is_err() {
-                    break;
-                }
-                if let Some(sample) = *telemetry_rx.borrow_and_update() {
-                    send_ble_packet(&mut notifier, encode_ble_packet(sample)).await;
-                }
-            }
+            biased;
             notification_session = notifier_rx.recv() => {
                 match notification_session {
                     Some(active_notifier) => {
                         tracing::info!("BLE client subscribed to IMU telemetry");
                         notifier = Some(active_notifier);
+                        first_notification = true;
+                        if let Some(sample) = *telemetry_rx.borrow_and_update() {
+                            send_ble_packet(
+                                &mut notifier,
+                                encode_ble_packet(sample),
+                                &mut first_notification,
+                            )
+                            .await;
+                        } else {
+                            tracing::warn!("BLE client subscribed before the first IMU sample arrived");
+                        }
                     }
                     None => break,
+                }
+            }
+            changed = telemetry_rx.changed() => {
+                if changed.is_err() {
+                    break;
+                }
+                if let Some(sample) = *telemetry_rx.borrow_and_update() {
+                    send_ble_packet(
+                        &mut notifier,
+                        encode_ble_packet(sample),
+                        &mut first_notification,
+                    )
+                    .await;
                 }
             }
         }
